@@ -1,0 +1,1901 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+		<title>three.js - Wintermaul Tower Defense</title>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<link type="text/css" rel="stylesheet" href="main.css">
+		<style>
+			body {
+				background-color: #1a1a2e;
+				overflow: hidden;
+			}
+
+			#ui {
+				position: absolute;
+				top: 0;
+				left: 0;
+				width: 100%;
+				pointer-events: none;
+				z-index: 10;
+				font-family: 'Courier New', monospace;
+			}
+
+			#topbar {
+				display: flex;
+				justify-content: space-between;
+				align-items: center;
+				padding: 10px 20px;
+				background: linear-gradient(180deg, rgba(0,0,0,0.8) 0%, rgba(0,0,0,0) 100%);
+			}
+
+			#topbar > div {
+				display: flex;
+				gap: 24px;
+				align-items: center;
+			}
+
+			.stat {
+				font-size: 16px;
+				color: #fff;
+				text-shadow: 0 0 8px rgba(0,0,0,0.8);
+			}
+
+			.stat .label {
+				color: #aaa;
+				font-size: 12px;
+			}
+
+			.stat .value {
+				font-weight: bold;
+			}
+
+			.gold .value { color: #ffd700; }
+			.lives .value { color: #ff4444; }
+			.wave .value { color: #44aaff; }
+			.score .value { color: #44ff44; }
+
+			#tower-panel {
+				position: absolute;
+				bottom: 20px;
+				left: 50%;
+				transform: translateX(-50%);
+				display: flex;
+				gap: 8px;
+				pointer-events: auto;
+				background: rgba(0, 0, 0, 0.7);
+				padding: 12px 16px;
+				border-radius: 8px;
+				border: 1px solid rgba(255,255,255,0.1);
+			}
+
+			.tower-btn {
+				width: 72px;
+				height: 72px;
+				border: 2px solid rgba(255,255,255,0.2);
+				border-radius: 8px;
+				background: rgba(255,255,255,0.05);
+				cursor: pointer;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				transition: all 0.2s;
+				color: #fff;
+				font-family: 'Courier New', monospace;
+				font-size: 10px;
+				padding: 4px;
+			}
+
+			.tower-btn:hover {
+				background: rgba(255,255,255,0.15);
+				border-color: rgba(255,255,255,0.5);
+				transform: translateY(-2px);
+			}
+
+			.tower-btn.selected {
+				border-color: #ffd700;
+				background: rgba(255,215,0,0.15);
+				box-shadow: 0 0 12px rgba(255,215,0,0.3);
+			}
+
+			.tower-btn.disabled {
+				opacity: 0.4;
+				cursor: not-allowed;
+			}
+
+			.tower-btn .icon {
+				font-size: 24px;
+				margin-bottom: 2px;
+			}
+
+			.tower-btn .name {
+				font-weight: bold;
+				font-size: 9px;
+			}
+
+			.tower-btn .cost {
+				color: #ffd700;
+				font-size: 10px;
+			}
+
+			#wave-btn {
+				position: absolute;
+				bottom: 110px;
+				left: 50%;
+				transform: translateX(-50%);
+				pointer-events: auto;
+				background: linear-gradient(135deg, #2d5a27, #44aa33);
+				border: 2px solid #66dd44;
+				color: #fff;
+				padding: 10px 28px;
+				border-radius: 6px;
+				font-family: 'Courier New', monospace;
+				font-size: 14px;
+				font-weight: bold;
+				cursor: pointer;
+				text-transform: uppercase;
+				letter-spacing: 2px;
+				transition: all 0.2s;
+			}
+
+			#wave-btn:hover {
+				background: linear-gradient(135deg, #44aa33, #66dd44);
+				box-shadow: 0 0 20px rgba(68,170,51,0.4);
+				transform: translateX(-50%) translateY(-2px);
+			}
+
+			#wave-btn.hidden {
+				display: none;
+			}
+
+			#game-over {
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				transform: translate(-50%, -50%);
+				text-align: center;
+				color: #fff;
+				font-family: 'Courier New', monospace;
+				display: none;
+				z-index: 20;
+				pointer-events: auto;
+			}
+
+			#game-over h1 {
+				font-size: 48px;
+				color: #ff4444;
+				text-shadow: 0 0 20px rgba(255,68,68,0.5);
+				margin-bottom: 16px;
+			}
+
+			#game-over .final-score {
+				font-size: 24px;
+				color: #ffd700;
+				margin-bottom: 24px;
+			}
+
+			#game-over button {
+				background: linear-gradient(135deg, #2d5a27, #44aa33);
+				border: 2px solid #66dd44;
+				color: #fff;
+				padding: 12px 32px;
+				border-radius: 6px;
+				font-family: 'Courier New', monospace;
+				font-size: 16px;
+				cursor: pointer;
+			}
+
+			#game-won {
+				position: absolute;
+				top: 50%;
+				left: 50%;
+				transform: translate(-50%, -50%);
+				text-align: center;
+				color: #fff;
+				font-family: 'Courier New', monospace;
+				display: none;
+				z-index: 20;
+				pointer-events: auto;
+			}
+
+			#game-won h1 {
+				font-size: 48px;
+				color: #44ff44;
+				text-shadow: 0 0 20px rgba(68,255,68,0.5);
+				margin-bottom: 16px;
+			}
+
+			#game-won .final-score {
+				font-size: 24px;
+				color: #ffd700;
+				margin-bottom: 24px;
+			}
+
+			#game-won button {
+				background: linear-gradient(135deg, #2d5a27, #44aa33);
+				border: 2px solid #66dd44;
+				color: #fff;
+				padding: 12px 32px;
+				border-radius: 6px;
+				font-family: 'Courier New', monospace;
+				font-size: 16px;
+				cursor: pointer;
+			}
+
+			#tooltip {
+				position: absolute;
+				display: none;
+				background: rgba(0,0,0,0.9);
+				border: 1px solid rgba(255,255,255,0.2);
+				border-radius: 6px;
+				padding: 8px 12px;
+				color: #fff;
+				font-family: 'Courier New', monospace;
+				font-size: 11px;
+				pointer-events: none;
+				z-index: 15;
+				max-width: 200px;
+			}
+
+			#tooltip .tt-name { font-weight: bold; font-size: 13px; margin-bottom: 4px; }
+			#tooltip .tt-stat { color: #aaa; }
+			#tooltip .tt-stat span { color: #fff; }
+
+			[data-key] {
+				position: relative;
+			}
+
+			.key-hint {
+				position: absolute;
+				top: -8px;
+				right: -8px;
+				background: rgba(255,255,255,0.2);
+				border-radius: 3px;
+				padding: 1px 5px;
+				font-size: 9px;
+				color: #fff;
+				font-weight: bold;
+			}
+		</style>
+	</head>
+	<body>
+		<div id="ui">
+			<div id="topbar">
+				<div>
+					<div class="stat gold">
+						<span class="label">GOLD</span>
+						<span class="value" id="gold-value">100</span>
+					</div>
+					<div class="stat lives">
+						<span class="label">LIVES</span>
+						<span class="value" id="lives-value">20</span>
+					</div>
+				</div>
+				<div>
+					<div class="stat wave">
+						<span class="label">WAVE</span>
+						<span class="value" id="wave-value">0 / 25</span>
+					</div>
+					<div class="stat score">
+						<span class="label">SCORE</span>
+						<span class="value" id="score-value">0</span>
+					</div>
+				</div>
+			</div>
+		</div>
+
+		<div id="tower-panel">
+			<div class="tower-btn" data-tower="arrow" data-key="1" title="Arrow Tower">
+				<span class="key-hint">1</span>
+				<span class="icon">&uarr;</span>
+				<span class="name">ARROW</span>
+				<span class="cost">10g</span>
+			</div>
+			<div class="tower-btn" data-tower="cannon" data-key="2" title="Cannon Tower">
+				<span class="key-hint">2</span>
+				<span class="icon">&bull;</span>
+				<span class="name">CANNON</span>
+				<span class="cost">25g</span>
+			</div>
+			<div class="tower-btn" data-tower="ice" data-key="3" title="Ice Tower">
+				<span class="key-hint">3</span>
+				<span class="icon">&diams;</span>
+				<span class="name">ICE</span>
+				<span class="cost">20g</span>
+			</div>
+			<div class="tower-btn" data-tower="lightning" data-key="4" title="Lightning Tower">
+				<span class="key-hint">4</span>
+				<span class="icon">&lowast;</span>
+				<span class="name">LIGHTNING</span>
+				<span class="cost">35g</span>
+			</div>
+		</div>
+
+		<button id="wave-btn">Send Wave</button>
+
+		<div id="game-over">
+			<h1>GAME OVER</h1>
+			<div class="final-score">Score: <span id="final-score">0</span></div>
+			<div class="final-score">Wave: <span id="final-wave">0</span></div>
+			<button onclick="location.reload()">Play Again</button>
+		</div>
+
+		<div id="game-won">
+			<h1>VICTORY!</h1>
+			<div class="final-score">Final Score: <span id="win-score">0</span></div>
+			<button onclick="location.reload()">Play Again</button>
+		</div>
+
+		<div id="tooltip">
+			<div class="tt-name"></div>
+			<div class="tt-stats"></div>
+		</div>
+
+		<script type="importmap">
+			{
+				"imports": {
+					"three": "../build/three.module.js",
+					"three/addons/": "./jsm/"
+				}
+			}
+		</script>
+
+		<script type="module">
+
+			import * as THREE from 'three';
+
+			// ──────────────────────────────────────────────
+			// CONSTANTS
+			// ──────────────────────────────────────────────
+
+			const CELL_SIZE = 1;
+			const MAP_ROWS = 20;
+			const MAP_COLS = 30;
+			const TOTAL_WAVES = 25;
+
+			// Cell types
+			const EMPTY = 0;
+			const PATH = 1;
+			const TOWER = 2;
+			const SPAWN = 3;
+			const EXIT = 4;
+			const BLOCKED = 5;
+
+			// Tower definitions
+			const TOWER_DEFS = {
+				arrow: {
+					name: 'Arrow Tower',
+					cost: 10,
+					damage: 8,
+					range: 3.5,
+					fireRate: 0.8,
+					color: 0x44cc44,
+					projectileColor: 0xaaff44,
+					projectileSpeed: 12,
+					splash: 0,
+					slow: 0,
+					description: 'Fast, single target'
+				},
+				cannon: {
+					name: 'Cannon Tower',
+					cost: 25,
+					damage: 30,
+					range: 3.0,
+					fireRate: 2.0,
+					color: 0xcc6633,
+					projectileColor: 0xff6633,
+					projectileSpeed: 8,
+					splash: 1.5,
+					slow: 0,
+					description: 'Slow, splash damage'
+				},
+				ice: {
+					name: 'Ice Tower',
+					cost: 20,
+					damage: 5,
+					range: 3.0,
+					fireRate: 1.0,
+					color: 0x44aaff,
+					projectileColor: 0x88ccff,
+					projectileSpeed: 10,
+					splash: 0,
+					slow: 0.5,
+					description: 'Slows enemies'
+				},
+				lightning: {
+					name: 'Lightning Tower',
+					cost: 35,
+					damage: 15,
+					range: 4.0,
+					fireRate: 0.5,
+					color: 0xffdd44,
+					projectileColor: 0xffff88,
+					projectileSpeed: 20,
+					splash: 0,
+					slow: 0,
+					chainCount: 3,
+					description: 'Chains to 3 targets'
+				}
+			};
+
+			// ──────────────────────────────────────────────
+			// GAME STATE
+			// ──────────────────────────────────────────────
+
+			let gold = 100;
+			let lives = 20;
+			let score = 0;
+			let currentWave = 0;
+			let waveInProgress = false;
+			let gameOver = false;
+			let selectedTowerType = null;
+
+			const enemies = [];
+			const towers = [];
+			const projectiles = [];
+			const particles = [];
+			const healthBars = [];
+
+			// ──────────────────────────────────────────────
+			// MAP DEFINITION - Wintermaul style maze
+			// ──────────────────────────────────────────────
+			// S = spawn, E = exit, 1 = path, 5 = wall (non-buildable), 0 = buildable
+
+			const mapLayout = [
+				[ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 ],
+				[ 5, 3, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5 ],
+				[ 5, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5 ],
+				[ 5, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 5 ],
+				[ 5, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 0, 0, 5 ],
+				[ 5, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 4, 5 ],
+				[ 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5, 5 ]
+			];
+
+			// Build path waypoints from the map
+			const pathWaypoints = [];
+
+			function buildPathWaypoints() {
+
+				// Manually define waypoints based on the maze path
+				const waypoints = [
+					[ 1, 1 ], [ 13, 1 ],  // top horizontal
+					[ 13, 5 ], [ 26, 5 ],  // second horizontal right
+					[ 26, 9 ], [ 3, 9 ],   // third horizontal left
+					[ 3, 13 ], [ 26, 13 ], // fourth horizontal right
+					[ 26, 17 ], [ 3, 17 ], // fifth horizontal left
+					[ 3, 18 ], [ 28, 18 ]  // bottom to exit
+				];
+
+				for ( const wp of waypoints ) {
+
+					pathWaypoints.push( new THREE.Vector3(
+						( wp[ 0 ] - MAP_COLS / 2 + 0.5 ) * CELL_SIZE,
+						0,
+						( wp[ 1 ] - MAP_ROWS / 2 + 0.5 ) * CELL_SIZE
+					) );
+
+				}
+
+			}
+
+			// ──────────────────────────────────────────────
+			// THREE.JS SETUP
+			// ──────────────────────────────────────────────
+
+			const scene = new THREE.Scene();
+			scene.background = new THREE.Color( 0x1a1a2e );
+			scene.fog = new THREE.FogExp2( 0x1a1a2e, 0.02 );
+
+			const camera = new THREE.PerspectiveCamera(
+				50,
+				window.innerWidth / window.innerHeight,
+				0.1, 100
+			);
+			camera.position.set( 0, 22, 14 );
+			camera.lookAt( 0, 0, 2 );
+
+			const renderer = new THREE.WebGLRenderer( { antialias: true } );
+			renderer.setPixelRatio( window.devicePixelRatio );
+			renderer.setSize( window.innerWidth, window.innerHeight );
+			renderer.shadowMap.enabled = true;
+			renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+			renderer.toneMapping = THREE.ACESFilmicToneMapping;
+			renderer.toneMappingExposure = 1.2;
+			document.body.appendChild( renderer.domElement );
+
+			// Lighting
+			const ambientLight = new THREE.AmbientLight( 0x334466, 0.8 );
+			scene.add( ambientLight );
+
+			const dirLight = new THREE.DirectionalLight( 0xffeedd, 1.5 );
+			dirLight.position.set( 10, 20, 5 );
+			dirLight.castShadow = true;
+			dirLight.shadow.camera.near = 0.1;
+			dirLight.shadow.camera.far = 60;
+			dirLight.shadow.camera.left = - 20;
+			dirLight.shadow.camera.right = 20;
+			dirLight.shadow.camera.top = 15;
+			dirLight.shadow.camera.bottom = - 15;
+			dirLight.shadow.mapSize.width = 2048;
+			dirLight.shadow.mapSize.height = 2048;
+			dirLight.shadow.bias = - 0.0001;
+			scene.add( dirLight );
+
+			const pointLight = new THREE.PointLight( 0x4488ff, 0.5, 40 );
+			pointLight.position.set( - 5, 8, - 3 );
+			scene.add( pointLight );
+
+			// ──────────────────────────────────────────────
+			// RAYCASTER for mouse interaction
+			// ──────────────────────────────────────────────
+
+			const raycaster = new THREE.Raycaster();
+			const mouse = new THREE.Vector2();
+			const groundPlane = new THREE.Plane( new THREE.Vector3( 0, 1, 0 ), 0 );
+			const intersectPoint = new THREE.Vector3();
+
+			// ──────────────────────────────────────────────
+			// SHARED GEOMETRIES & MATERIALS
+			// ──────────────────────────────────────────────
+
+			const cellGeo = new THREE.BoxGeometry( CELL_SIZE * 0.96, 0.1, CELL_SIZE * 0.96 );
+			const pathMat = new THREE.MeshStandardMaterial( { color: 0x2a2a3e, roughness: 0.9 } );
+			const emptyMat = new THREE.MeshStandardMaterial( { color: 0x1e3a1e, roughness: 0.8 } );
+			const wallMat = new THREE.MeshStandardMaterial( { color: 0x111122, roughness: 0.95 } );
+			const spawnMat = new THREE.MeshStandardMaterial( { color: 0x882222, emissive: 0x441111, roughness: 0.7 } );
+			const exitMat = new THREE.MeshStandardMaterial( { color: 0x228822, emissive: 0x114411, roughness: 0.7 } );
+
+			const towerBaseGeo = new THREE.CylinderGeometry( 0.35, 0.4, 0.3, 8 );
+			const towerBodyGeo = new THREE.CylinderGeometry( 0.15, 0.25, 0.6, 8 );
+			const towerTopGeo = new THREE.SphereGeometry( 0.15, 8, 6 );
+			const enemyGeo = new THREE.CapsuleGeometry( 0.15, 0.2, 4, 8 );
+			const projectileGeo = new THREE.SphereGeometry( 0.06, 6, 4 );
+			const particleGeo = new THREE.SphereGeometry( 0.04, 4, 3 );
+
+			// Range indicator
+			const rangeRingGeo = new THREE.RingGeometry( 0.95, 1.0, 32 );
+			const rangeRingMat = new THREE.MeshBasicMaterial( {
+				color: 0xffffff,
+				transparent: true,
+				opacity: 0.2,
+				side: THREE.DoubleSide
+			} );
+
+			// Ghost tower for placement preview
+			let ghostTower = null;
+			let ghostRange = null;
+			let hoveredCell = null;
+
+			// ──────────────────────────────────────────────
+			// BUILD MAP
+			// ──────────────────────────────────────────────
+
+			const mapGroup = new THREE.Group();
+			scene.add( mapGroup );
+
+			const cellMeshes = [];
+
+			function buildMap() {
+
+				for ( let row = 0; row < MAP_ROWS; row ++ ) {
+
+					cellMeshes[ row ] = [];
+
+					for ( let col = 0; col < MAP_COLS; col ++ ) {
+
+						const cellType = mapLayout[ row ][ col ];
+						let mat;
+
+						switch ( cellType ) {
+
+							case PATH: mat = pathMat; break;
+							case SPAWN: mat = spawnMat; break;
+							case EXIT: mat = exitMat; break;
+							case BLOCKED: mat = wallMat; break;
+							default: mat = emptyMat; break;
+
+						}
+
+						const mesh = new THREE.Mesh( cellGeo, mat );
+						mesh.position.set(
+							( col - MAP_COLS / 2 + 0.5 ) * CELL_SIZE,
+							- 0.05,
+							( row - MAP_ROWS / 2 + 0.5 ) * CELL_SIZE
+						);
+						mesh.receiveShadow = true;
+						mesh.userData = { row, col, cellType };
+						mapGroup.add( mesh );
+						cellMeshes[ row ][ col ] = mesh;
+
+					}
+
+				}
+
+				// Add border walls with height
+				const wallGeo = new THREE.BoxGeometry( CELL_SIZE * 0.96, 0.4, CELL_SIZE * 0.96 );
+
+				for ( let row = 0; row < MAP_ROWS; row ++ ) {
+
+					for ( let col = 0; col < MAP_COLS; col ++ ) {
+
+						if ( mapLayout[ row ][ col ] === BLOCKED ) {
+
+							const wall = new THREE.Mesh( wallGeo, wallMat );
+							wall.position.set(
+								( col - MAP_COLS / 2 + 0.5 ) * CELL_SIZE,
+								0.15,
+								( row - MAP_ROWS / 2 + 0.5 ) * CELL_SIZE
+							);
+							wall.castShadow = true;
+							wall.receiveShadow = true;
+							mapGroup.add( wall );
+
+						}
+
+					}
+
+				}
+
+			}
+
+			// ──────────────────────────────────────────────
+			// TOWER SYSTEM
+			// ──────────────────────────────────────────────
+
+			function createTowerMesh( type ) {
+
+				const def = TOWER_DEFS[ type ];
+				const group = new THREE.Group();
+
+				const baseMat = new THREE.MeshStandardMaterial( {
+					color: def.color,
+					roughness: 0.5,
+					metalness: 0.3
+				} );
+
+				const topMat = new THREE.MeshStandardMaterial( {
+					color: def.color,
+					emissive: def.color,
+					emissiveIntensity: 0.3,
+					roughness: 0.3,
+					metalness: 0.5
+				} );
+
+				const base = new THREE.Mesh( towerBaseGeo, baseMat );
+				base.position.y = 0.15;
+				base.castShadow = true;
+				group.add( base );
+
+				const body = new THREE.Mesh( towerBodyGeo, baseMat );
+				body.position.y = 0.6;
+				body.castShadow = true;
+				group.add( body );
+
+				const top = new THREE.Mesh( towerTopGeo, topMat );
+				top.position.y = 1.05;
+				top.castShadow = true;
+				group.add( top );
+
+				// Point light on tower
+				const tLight = new THREE.PointLight( def.color, 0.3, 3 );
+				tLight.position.y = 1.2;
+				group.add( tLight );
+
+				return group;
+
+			}
+
+			function placeTower( type, row, col ) {
+
+				const def = TOWER_DEFS[ type ];
+				if ( gold < def.cost ) return false;
+				if ( mapLayout[ row ][ col ] !== EMPTY ) return false;
+
+				gold -= def.cost;
+				mapLayout[ row ][ col ] = TOWER;
+
+				const mesh = createTowerMesh( type );
+				mesh.position.set(
+					( col - MAP_COLS / 2 + 0.5 ) * CELL_SIZE,
+					0,
+					( row - MAP_ROWS / 2 + 0.5 ) * CELL_SIZE
+				);
+				scene.add( mesh );
+
+				const tower = {
+					type,
+					mesh,
+					row, col,
+					def,
+					fireCooldown: 0,
+					target: null
+				};
+
+				towers.push( tower );
+				updateUI();
+				updateTowerButtons();
+				return true;
+
+			}
+
+			// ──────────────────────────────────────────────
+			// ENEMY SYSTEM
+			// ──────────────────────────────────────────────
+
+			function createEnemyMesh( enemyDef ) {
+
+				const group = new THREE.Group();
+
+				const mat = new THREE.MeshStandardMaterial( {
+					color: enemyDef.color,
+					roughness: 0.6,
+					metalness: 0.2
+				} );
+
+				const body = new THREE.Mesh( enemyGeo, mat );
+				body.position.y = 0.25;
+				body.castShadow = true;
+				group.add( body );
+
+				// Scale for boss enemies
+				if ( enemyDef.scale ) {
+
+					group.scale.setScalar( enemyDef.scale );
+
+				}
+
+				return group;
+
+			}
+
+			function createHealthBar() {
+
+				const canvas = document.createElement( 'canvas' );
+				canvas.width = 64;
+				canvas.height = 8;
+				const ctx = canvas.getContext( '2d' );
+
+				const texture = new THREE.CanvasTexture( canvas );
+				texture.minFilter = THREE.NearestFilter;
+				texture.magFilter = THREE.NearestFilter;
+
+				const spriteMat = new THREE.SpriteMaterial( { map: texture, depthTest: false } );
+				const sprite = new THREE.Sprite( spriteMat );
+				sprite.scale.set( 0.6, 0.08, 1 );
+
+				return { sprite, canvas, ctx, texture };
+
+			}
+
+			function updateHealthBar( hb, hpPercent ) {
+
+				const ctx = hb.ctx;
+				ctx.clearRect( 0, 0, 64, 8 );
+
+				// Background
+				ctx.fillStyle = '#333';
+				ctx.fillRect( 0, 0, 64, 8 );
+
+				// Health
+				const color = hpPercent > 0.5 ? '#44ff44' : hpPercent > 0.25 ? '#ffaa00' : '#ff4444';
+				ctx.fillStyle = color;
+				ctx.fillRect( 0, 0, 64 * hpPercent, 8 );
+
+				// Border
+				ctx.strokeStyle = '#000';
+				ctx.lineWidth = 1;
+				ctx.strokeRect( 0, 0, 64, 8 );
+
+				hb.texture.needsUpdate = true;
+
+			}
+
+			function spawnEnemy( enemyDef ) {
+
+				const mesh = createEnemyMesh( enemyDef );
+				const startPos = pathWaypoints[ 0 ].clone();
+				mesh.position.copy( startPos );
+				scene.add( mesh );
+
+				const hb = createHealthBar();
+				hb.sprite.position.set( 0, 0.7, 0 );
+				mesh.add( hb.sprite );
+				updateHealthBar( hb, 1.0 );
+
+				const enemy = {
+					mesh,
+					hp: enemyDef.hp,
+					maxHp: enemyDef.hp,
+					speed: enemyDef.speed,
+					baseSpeed: enemyDef.speed,
+					reward: enemyDef.reward,
+					waypointIndex: 0,
+					healthBar: hb,
+					slowTimer: 0,
+					alive: true
+				};
+
+				enemies.push( enemy );
+
+			}
+
+			function moveEnemy( enemy, deltaTime ) {
+
+				if ( ! enemy.alive ) return;
+				if ( enemy.waypointIndex >= pathWaypoints.length - 1 ) {
+
+					// Reached the exit
+					enemy.alive = false;
+					scene.remove( enemy.mesh );
+					lives --;
+					updateUI();
+
+					if ( lives <= 0 ) {
+
+						endGame();
+
+					}
+
+					return;
+
+				}
+
+				// Handle slow effect
+				if ( enemy.slowTimer > 0 ) {
+
+					enemy.slowTimer -= deltaTime;
+					if ( enemy.slowTimer <= 0 ) {
+
+						enemy.speed = enemy.baseSpeed;
+
+					}
+
+				}
+
+				const target = pathWaypoints[ enemy.waypointIndex + 1 ];
+				const dir = new THREE.Vector3().subVectors( target, enemy.mesh.position );
+				const dist = dir.length();
+
+				if ( dist < 0.1 ) {
+
+					enemy.waypointIndex ++;
+					return;
+
+				}
+
+				dir.normalize();
+				const moveAmount = enemy.speed * deltaTime;
+
+				enemy.mesh.position.addScaledVector( dir, Math.min( moveAmount, dist ) );
+
+				// Face movement direction
+				if ( dir.lengthSq() > 0 ) {
+
+					enemy.mesh.rotation.y = Math.atan2( dir.x, dir.z );
+
+				}
+
+			}
+
+			function damageEnemy( enemy, damage, slow ) {
+
+				if ( ! enemy.alive ) return;
+
+				enemy.hp -= damage;
+				updateHealthBar( enemy.healthBar, Math.max( 0, enemy.hp / enemy.maxHp ) );
+
+				if ( slow > 0 ) {
+
+					enemy.speed = enemy.baseSpeed * ( 1 - slow );
+					enemy.slowTimer = 2.0;
+
+				}
+
+				if ( enemy.hp <= 0 ) {
+
+					enemy.alive = false;
+					gold += enemy.reward;
+					score += enemy.reward * 10;
+
+					// Death particles
+					spawnParticles( enemy.mesh.position.clone(), 0xff4444, 8 );
+
+					scene.remove( enemy.mesh );
+					updateUI();
+					updateTowerButtons();
+
+				}
+
+			}
+
+			// ──────────────────────────────────────────────
+			// WAVE SYSTEM
+			// ──────────────────────────────────────────────
+
+			const waveDefinitions = [];
+
+			function generateWaves() {
+
+				for ( let w = 1; w <= TOTAL_WAVES; w ++ ) {
+
+					const baseHp = 30 + w * 20 + Math.pow( w, 1.8 ) * 5;
+					const baseSpeed = 1.8 + w * 0.05;
+					const count = 8 + Math.floor( w * 1.5 );
+					const reward = 2 + Math.floor( w * 0.5 );
+
+					const isBoss = w % 5 === 0;
+					const colors = [ 0xee4444, 0x44ee44, 0x4444ee, 0xeeee44, 0xee44ee, 0x44eeee, 0xeeaa44 ];
+					const color = colors[ ( w - 1 ) % colors.length ];
+
+					if ( isBoss ) {
+
+						waveDefinitions.push( {
+							enemies: [ {
+								hp: baseHp * 5,
+								speed: baseSpeed * 0.6,
+								reward: reward * 10,
+								color: 0xff2222,
+								scale: 1.8,
+								count: 3
+							} ],
+							spawnInterval: 2.0
+						} );
+
+					} else {
+
+						waveDefinitions.push( {
+							enemies: [ {
+								hp: baseHp,
+								speed: baseSpeed,
+								reward,
+								color,
+								scale: 1,
+								count
+							} ],
+							spawnInterval: 0.6
+						} );
+
+					}
+
+				}
+
+			}
+
+			let waveSpawnTimer = 0;
+			let waveEnemiesLeft = 0;
+			let currentWaveEnemies = [];
+			let currentSpawnInterval = 0;
+
+			function startWave() {
+
+				if ( waveInProgress || gameOver ) return;
+				if ( currentWave >= TOTAL_WAVES ) return;
+
+				waveInProgress = true;
+				const waveDef = waveDefinitions[ currentWave ];
+				currentWave ++;
+
+				currentWaveEnemies = [];
+				for ( const eDef of waveDef.enemies ) {
+
+					for ( let i = 0; i < eDef.count; i ++ ) {
+
+						currentWaveEnemies.push( { ...eDef } );
+
+					}
+
+				}
+
+				waveEnemiesLeft = currentWaveEnemies.length;
+				currentSpawnInterval = waveDef.spawnInterval;
+				waveSpawnTimer = 0;
+
+				document.getElementById( 'wave-btn' ).classList.add( 'hidden' );
+				updateUI();
+
+			}
+
+			function updateWaveSpawning( deltaTime ) {
+
+				if ( ! waveInProgress ) return;
+
+				if ( currentWaveEnemies.length > 0 ) {
+
+					waveSpawnTimer -= deltaTime;
+
+					if ( waveSpawnTimer <= 0 ) {
+
+						const eDef = currentWaveEnemies.shift();
+						spawnEnemy( eDef );
+						waveSpawnTimer = currentSpawnInterval;
+
+					}
+
+				}
+
+				// Check if wave is complete
+				if ( currentWaveEnemies.length === 0 ) {
+
+					const aliveEnemies = enemies.filter( e => e.alive );
+					if ( aliveEnemies.length === 0 ) {
+
+						waveInProgress = false;
+
+						// Wave completion bonus
+						gold += 5 + currentWave * 2;
+						updateUI();
+						updateTowerButtons();
+
+						if ( currentWave >= TOTAL_WAVES ) {
+
+							winGame();
+
+						} else {
+
+							document.getElementById( 'wave-btn' ).classList.remove( 'hidden' );
+
+						}
+
+					}
+
+				}
+
+			}
+
+			// ──────────────────────────────────────────────
+			// TOWER TARGETING & PROJECTILES
+			// ──────────────────────────────────────────────
+
+			function findTarget( tower ) {
+
+				let closest = null;
+				let closestDist = Infinity;
+				const towerPos = tower.mesh.position;
+
+				for ( const enemy of enemies ) {
+
+					if ( ! enemy.alive ) continue;
+
+					const dist = towerPos.distanceTo( enemy.mesh.position );
+
+					if ( dist <= tower.def.range && dist < closestDist ) {
+
+						// Prefer enemies further along the path
+						closestDist = dist;
+						closest = enemy;
+
+					}
+
+				}
+
+				return closest;
+
+			}
+
+			function findTargetFurthest( tower ) {
+
+				let best = null;
+				let bestProgress = - 1;
+				const towerPos = tower.mesh.position;
+
+				for ( const enemy of enemies ) {
+
+					if ( ! enemy.alive ) continue;
+
+					const dist = towerPos.distanceTo( enemy.mesh.position );
+					if ( dist > tower.def.range ) continue;
+
+					if ( enemy.waypointIndex > bestProgress ) {
+
+						bestProgress = enemy.waypointIndex;
+						best = enemy;
+
+					}
+
+				}
+
+				return best;
+
+			}
+
+			function fireProjectile( tower, target ) {
+
+				const startPos = tower.mesh.position.clone();
+				startPos.y += 1.0;
+
+				const mat = new THREE.MeshBasicMaterial( {
+					color: tower.def.projectileColor
+				} );
+
+				const mesh = new THREE.Mesh( projectileGeo, mat );
+				mesh.position.copy( startPos );
+				scene.add( mesh );
+
+				// Point light on projectile
+				const pLight = new THREE.PointLight( tower.def.projectileColor, 0.5, 2 );
+				mesh.add( pLight );
+
+				const projectile = {
+					mesh,
+					target,
+					tower,
+					speed: tower.def.projectileSpeed,
+					damage: tower.def.damage,
+					splash: tower.def.splash,
+					slow: tower.def.slow,
+					chainCount: tower.def.chainCount || 0,
+					chainedTargets: new Set(),
+					alive: true
+				};
+
+				projectiles.push( projectile );
+
+			}
+
+			function updateTowers( deltaTime ) {
+
+				for ( const tower of towers ) {
+
+					tower.fireCooldown -= deltaTime;
+
+					if ( tower.fireCooldown <= 0 ) {
+
+						const target = findTargetFurthest( tower );
+
+						if ( target ) {
+
+							fireProjectile( tower, target );
+							tower.fireCooldown = tower.def.fireRate;
+
+							// Animate tower
+							tower.mesh.children[ 2 ].position.y = 1.15;
+
+						}
+
+					}
+
+					// Tower animation (return top to normal)
+					const top = tower.mesh.children[ 2 ];
+					if ( top.position.y > 1.05 ) {
+
+						top.position.y -= deltaTime * 2;
+						if ( top.position.y < 1.05 ) top.position.y = 1.05;
+
+					}
+
+				}
+
+			}
+
+			function updateProjectiles( deltaTime ) {
+
+				for ( let i = projectiles.length - 1; i >= 0; i -- ) {
+
+					const proj = projectiles[ i ];
+
+					if ( ! proj.alive ) {
+
+						scene.remove( proj.mesh );
+						projectiles.splice( i, 1 );
+						continue;
+
+					}
+
+					if ( ! proj.target || ! proj.target.alive ) {
+
+						// Target died, remove projectile
+						proj.alive = false;
+						scene.remove( proj.mesh );
+						projectiles.splice( i, 1 );
+						continue;
+
+					}
+
+					const targetPos = proj.target.mesh.position.clone();
+					targetPos.y += 0.3;
+
+					const dir = new THREE.Vector3().subVectors( targetPos, proj.mesh.position );
+					const dist = dir.length();
+
+					if ( dist < 0.15 ) {
+
+						// Hit!
+						damageEnemy( proj.target, proj.damage, proj.slow );
+
+						// Splash damage
+						if ( proj.splash > 0 ) {
+
+							const hitPos = proj.target.mesh.position;
+
+							for ( const enemy of enemies ) {
+
+								if ( ! enemy.alive || enemy === proj.target ) continue;
+
+								const sDist = hitPos.distanceTo( enemy.mesh.position );
+								if ( sDist <= proj.splash ) {
+
+									const falloff = 1 - ( sDist / proj.splash ) * 0.5;
+									damageEnemy( enemy, proj.damage * falloff, 0 );
+
+								}
+
+							}
+
+							spawnParticles( hitPos.clone(), 0xff6633, 12 );
+
+						}
+
+						// Chain lightning
+						if ( proj.chainCount > 0 ) {
+
+							proj.chainedTargets.add( proj.target );
+							let chainSource = proj.target;
+
+							for ( let c = 0; c < proj.chainCount; c ++ ) {
+
+								let nearestEnemy = null;
+								let nearestDist = 3.0;
+
+								for ( const enemy of enemies ) {
+
+									if ( ! enemy.alive || proj.chainedTargets.has( enemy ) ) continue;
+
+									const cDist = chainSource.mesh.position.distanceTo( enemy.mesh.position );
+									if ( cDist < nearestDist ) {
+
+										nearestDist = cDist;
+										nearestEnemy = enemy;
+
+									}
+
+								}
+
+								if ( nearestEnemy ) {
+
+									damageEnemy( nearestEnemy, proj.damage * 0.7, 0 );
+									spawnLightningEffect( chainSource.mesh.position, nearestEnemy.mesh.position );
+									proj.chainedTargets.add( nearestEnemy );
+									chainSource = nearestEnemy;
+
+								} else {
+
+									break;
+
+								}
+
+							}
+
+						}
+
+						spawnParticles( proj.mesh.position.clone(), proj.tower.def.projectileColor, 4 );
+
+						proj.alive = false;
+						scene.remove( proj.mesh );
+						projectiles.splice( i, 1 );
+
+					} else {
+
+						dir.normalize();
+						proj.mesh.position.addScaledVector( dir, proj.speed * deltaTime );
+
+					}
+
+				}
+
+			}
+
+			// ──────────────────────────────────────────────
+			// PARTICLES & EFFECTS
+			// ──────────────────────────────────────────────
+
+			function spawnParticles( pos, color, count ) {
+
+				for ( let i = 0; i < count; i ++ ) {
+
+					const mat = new THREE.MeshBasicMaterial( { color } );
+					const mesh = new THREE.Mesh( particleGeo, mat );
+					mesh.position.copy( pos );
+					mesh.position.y += 0.3;
+					scene.add( mesh );
+
+					particles.push( {
+						mesh,
+						velocity: new THREE.Vector3(
+							( Math.random() - 0.5 ) * 3,
+							Math.random() * 3 + 1,
+							( Math.random() - 0.5 ) * 3
+						),
+						life: 0.5 + Math.random() * 0.5,
+						maxLife: 0.5 + Math.random() * 0.5
+					} );
+
+				}
+
+			}
+
+			function spawnLightningEffect( from, to ) {
+
+				const points = [];
+				const segments = 5;
+
+				for ( let i = 0; i <= segments; i ++ ) {
+
+					const t = i / segments;
+					const p = new THREE.Vector3().lerpVectors( from, to, t );
+					p.y += 0.5;
+
+					if ( i > 0 && i < segments ) {
+
+						p.x += ( Math.random() - 0.5 ) * 0.3;
+						p.y += ( Math.random() - 0.5 ) * 0.3;
+						p.z += ( Math.random() - 0.5 ) * 0.3;
+
+					}
+
+					points.push( p );
+
+				}
+
+				const lineGeo = new THREE.BufferGeometry().setFromPoints( points );
+				const lineMat = new THREE.LineBasicMaterial( {
+					color: 0xffff88,
+					transparent: true,
+					opacity: 1.0
+				} );
+				const line = new THREE.Line( lineGeo, lineMat );
+				scene.add( line );
+
+				particles.push( {
+					mesh: line,
+					velocity: new THREE.Vector3(),
+					life: 0.15,
+					maxLife: 0.15,
+					isLine: true
+				} );
+
+			}
+
+			function updateParticles( deltaTime ) {
+
+				for ( let i = particles.length - 1; i >= 0; i -- ) {
+
+					const p = particles[ i ];
+					p.life -= deltaTime;
+
+					if ( p.life <= 0 ) {
+
+						scene.remove( p.mesh );
+						if ( p.mesh.geometry ) p.mesh.geometry.dispose();
+						if ( p.mesh.material ) p.mesh.material.dispose();
+						particles.splice( i, 1 );
+						continue;
+
+					}
+
+					if ( ! p.isLine ) {
+
+						p.mesh.position.addScaledVector( p.velocity, deltaTime );
+						p.velocity.y -= 5 * deltaTime;
+
+						const alpha = p.life / p.maxLife;
+						p.mesh.material.opacity = alpha;
+						p.mesh.material.transparent = true;
+						p.mesh.scale.setScalar( alpha );
+
+					} else {
+
+						const alpha = p.life / p.maxLife;
+						p.mesh.material.opacity = alpha;
+
+					}
+
+				}
+
+			}
+
+			// ──────────────────────────────────────────────
+			// GHOST TOWER (Placement Preview)
+			// ──────────────────────────────────────────────
+
+			function updateGhostTower() {
+
+				if ( ! selectedTowerType ) {
+
+					if ( ghostTower ) {
+
+						scene.remove( ghostTower );
+						ghostTower = null;
+
+					}
+
+					if ( ghostRange ) {
+
+						scene.remove( ghostRange );
+						ghostRange = null;
+
+					}
+
+					return;
+
+				}
+
+				raycaster.setFromCamera( mouse, camera );
+				raycaster.ray.intersectPlane( groundPlane, intersectPoint );
+
+				// Convert to grid coords
+				const col = Math.floor( intersectPoint.x / CELL_SIZE + MAP_COLS / 2 );
+				const row = Math.floor( intersectPoint.z / CELL_SIZE + MAP_ROWS / 2 );
+
+				if ( row < 0 || row >= MAP_ROWS || col < 0 || col >= MAP_COLS ) {
+
+					if ( ghostTower ) ghostTower.visible = false;
+					if ( ghostRange ) ghostRange.visible = false;
+					hoveredCell = null;
+					return;
+
+				}
+
+				hoveredCell = { row, col };
+				const canPlace = mapLayout[ row ][ col ] === EMPTY && gold >= TOWER_DEFS[ selectedTowerType ].cost;
+
+				if ( ! ghostTower ) {
+
+					ghostTower = createTowerMesh( selectedTowerType );
+					ghostTower.traverse( child => {
+
+						if ( child.isMesh ) {
+
+							child.material = child.material.clone();
+							child.material.transparent = true;
+							child.material.opacity = 0.5;
+
+						}
+
+					} );
+					scene.add( ghostTower );
+
+				}
+
+				if ( ! ghostRange ) {
+
+					const range = TOWER_DEFS[ selectedTowerType ].range;
+					const geo = new THREE.RingGeometry( range - 0.05, range, 48 );
+					ghostRange = new THREE.Mesh( geo, rangeRingMat.clone() );
+					ghostRange.rotation.x = - Math.PI / 2;
+					ghostRange.position.y = 0.02;
+					scene.add( ghostRange );
+
+				}
+
+				const worldX = ( col - MAP_COLS / 2 + 0.5 ) * CELL_SIZE;
+				const worldZ = ( row - MAP_ROWS / 2 + 0.5 ) * CELL_SIZE;
+
+				ghostTower.position.set( worldX, 0, worldZ );
+				ghostTower.visible = true;
+
+				ghostRange.position.set( worldX, 0.02, worldZ );
+				ghostRange.visible = true;
+
+				// Color based on can-place
+				ghostTower.traverse( child => {
+
+					if ( child.isMesh ) {
+
+						child.material.opacity = canPlace ? 0.5 : 0.3;
+
+					}
+
+				} );
+
+				ghostRange.material.color.set( canPlace ? 0x44ff44 : 0xff4444 );
+
+			}
+
+			function clearGhost() {
+
+				if ( ghostTower ) {
+
+					scene.remove( ghostTower );
+					ghostTower = null;
+
+				}
+
+				if ( ghostRange ) {
+
+					scene.remove( ghostRange );
+					ghostRange = null;
+
+				}
+
+			}
+
+			// ──────────────────────────────────────────────
+			// UI UPDATES
+			// ──────────────────────────────────────────────
+
+			function updateUI() {
+
+				document.getElementById( 'gold-value' ).textContent = gold;
+				document.getElementById( 'lives-value' ).textContent = lives;
+				document.getElementById( 'wave-value' ).textContent = currentWave + ' / ' + TOTAL_WAVES;
+				document.getElementById( 'score-value' ).textContent = score;
+
+			}
+
+			function updateTowerButtons() {
+
+				const buttons = document.querySelectorAll( '.tower-btn' );
+
+				for ( const btn of buttons ) {
+
+					const type = btn.dataset.tower;
+					const def = TOWER_DEFS[ type ];
+
+					if ( gold < def.cost ) {
+
+						btn.classList.add( 'disabled' );
+
+					} else {
+
+						btn.classList.remove( 'disabled' );
+
+					}
+
+				}
+
+			}
+
+			function endGame() {
+
+				gameOver = true;
+				document.getElementById( 'game-over' ).style.display = 'block';
+				document.getElementById( 'final-score' ).textContent = score;
+				document.getElementById( 'final-wave' ).textContent = currentWave;
+				document.getElementById( 'wave-btn' ).classList.add( 'hidden' );
+
+			}
+
+			function winGame() {
+
+				gameOver = true;
+				document.getElementById( 'game-won' ).style.display = 'block';
+				document.getElementById( 'win-score' ).textContent = score;
+
+			}
+
+			// ──────────────────────────────────────────────
+			// EVENT HANDLERS
+			// ──────────────────────────────────────────────
+
+			window.addEventListener( 'resize', () => {
+
+				camera.aspect = window.innerWidth / window.innerHeight;
+				camera.updateProjectionMatrix();
+				renderer.setSize( window.innerWidth, window.innerHeight );
+
+			} );
+
+			window.addEventListener( 'mousemove', ( event ) => {
+
+				mouse.x = ( event.clientX / window.innerWidth ) * 2 - 1;
+				mouse.y = - ( event.clientY / window.innerHeight ) * 2 + 1;
+
+			} );
+
+			window.addEventListener( 'click', ( event ) => {
+
+				if ( gameOver ) return;
+
+				// Ignore clicks on UI elements
+				if ( event.target.closest( '#tower-panel' ) ||
+					event.target.closest( '#wave-btn' ) ||
+					event.target.closest( '#game-over' ) ||
+					event.target.closest( '#game-won' ) ) return;
+
+				if ( selectedTowerType && hoveredCell ) {
+
+					const { row, col } = hoveredCell;
+					if ( placeTower( selectedTowerType, row, col ) ) {
+
+						// Tower placed successfully
+						// Keep tower type selected for rapid placement
+
+					}
+
+				}
+
+			} );
+
+			window.addEventListener( 'contextmenu', ( event ) => {
+
+				event.preventDefault();
+				selectedTowerType = null;
+				clearGhost();
+				document.querySelectorAll( '.tower-btn' ).forEach( b => b.classList.remove( 'selected' ) );
+
+			} );
+
+			// Tower selection buttons
+			document.querySelectorAll( '.tower-btn' ).forEach( btn => {
+
+				btn.addEventListener( 'click', ( event ) => {
+
+					event.stopPropagation();
+					const type = btn.dataset.tower;
+
+					if ( btn.classList.contains( 'disabled' ) ) return;
+
+					if ( selectedTowerType === type ) {
+
+						selectedTowerType = null;
+						clearGhost();
+						btn.classList.remove( 'selected' );
+
+					} else {
+
+						selectedTowerType = type;
+						clearGhost();
+						document.querySelectorAll( '.tower-btn' ).forEach( b => b.classList.remove( 'selected' ) );
+						btn.classList.add( 'selected' );
+
+					}
+
+				} );
+
+			} );
+
+			// Keyboard shortcuts
+			window.addEventListener( 'keydown', ( event ) => {
+
+				if ( gameOver ) return;
+
+				const keyMap = { '1': 'arrow', '2': 'cannon', '3': 'ice', '4': 'lightning' };
+				const type = keyMap[ event.key ];
+
+				if ( type ) {
+
+					const btn = document.querySelector( `[data-tower="${type}"]` );
+					if ( btn && ! btn.classList.contains( 'disabled' ) ) {
+
+						if ( selectedTowerType === type ) {
+
+							selectedTowerType = null;
+							clearGhost();
+							btn.classList.remove( 'selected' );
+
+						} else {
+
+							selectedTowerType = type;
+							clearGhost();
+							document.querySelectorAll( '.tower-btn' ).forEach( b => b.classList.remove( 'selected' ) );
+							btn.classList.add( 'selected' );
+
+						}
+
+					}
+
+				}
+
+				if ( event.key === ' ' || event.key === 'Enter' ) {
+
+					event.preventDefault();
+					startWave();
+
+				}
+
+				if ( event.key === 'Escape' ) {
+
+					selectedTowerType = null;
+					clearGhost();
+					document.querySelectorAll( '.tower-btn' ).forEach( b => b.classList.remove( 'selected' ) );
+
+				}
+
+			} );
+
+			// Wave button
+			document.getElementById( 'wave-btn' ).addEventListener( 'click', ( event ) => {
+
+				event.stopPropagation();
+				startWave();
+
+			} );
+
+			// Tooltip
+			document.querySelectorAll( '.tower-btn' ).forEach( btn => {
+
+				btn.addEventListener( 'mouseenter', ( event ) => {
+
+					const type = btn.dataset.tower;
+					const def = TOWER_DEFS[ type ];
+					const tooltip = document.getElementById( 'tooltip' );
+
+					tooltip.querySelector( '.tt-name' ).textContent = def.name;
+					tooltip.querySelector( '.tt-stats' ).innerHTML =
+						`<div class="tt-stat">Damage: <span>${def.damage}</span></div>` +
+						`<div class="tt-stat">Range: <span>${def.range}</span></div>` +
+						`<div class="tt-stat">Speed: <span>${( 1 / def.fireRate ).toFixed( 1 )}/s</span></div>` +
+						( def.splash > 0 ? `<div class="tt-stat">Splash: <span>${def.splash}</span></div>` : '' ) +
+						( def.slow > 0 ? `<div class="tt-stat">Slow: <span>${Math.round( def.slow * 100 )}%</span></div>` : '' ) +
+						( def.chainCount ? `<div class="tt-stat">Chain: <span>${def.chainCount} targets</span></div>` : '' ) +
+						`<div class="tt-stat" style="color:#888;margin-top:4px">${def.description}</div>`;
+
+					tooltip.style.display = 'block';
+
+					const rect = btn.getBoundingClientRect();
+					tooltip.style.left = rect.left + 'px';
+					tooltip.style.top = ( rect.top - tooltip.offsetHeight - 8 ) + 'px';
+
+				} );
+
+				btn.addEventListener( 'mouseleave', () => {
+
+					document.getElementById( 'tooltip' ).style.display = 'none';
+
+				} );
+
+			} );
+
+			// ──────────────────────────────────────────────
+			// CAMERA CONTROLS (simple pan/zoom)
+			// ──────────────────────────────────────────────
+
+			let isDragging = false;
+			let dragStart = new THREE.Vector2();
+			let cameraTarget = new THREE.Vector3( 0, 0, 2 );
+
+			window.addEventListener( 'mousedown', ( event ) => {
+
+				if ( event.button === 1 || ( event.button === 0 && event.shiftKey ) ) {
+
+					isDragging = true;
+					dragStart.set( event.clientX, event.clientY );
+
+				}
+
+			} );
+
+			window.addEventListener( 'mouseup', () => {
+
+				isDragging = false;
+
+			} );
+
+			window.addEventListener( 'mousemove', ( event ) => {
+
+				if ( isDragging ) {
+
+					const dx = ( event.clientX - dragStart.x ) * 0.03;
+					const dy = ( event.clientY - dragStart.y ) * 0.03;
+
+					camera.position.x -= dx;
+					camera.position.z -= dy;
+					cameraTarget.x -= dx;
+					cameraTarget.z -= dy;
+
+					dragStart.set( event.clientX, event.clientY );
+
+				}
+
+			} );
+
+			window.addEventListener( 'wheel', ( event ) => {
+
+				const zoomSpeed = 0.5;
+				camera.position.y += event.deltaY > 0 ? zoomSpeed : - zoomSpeed;
+				camera.position.y = Math.max( 8, Math.min( 35, camera.position.y ) );
+
+			} );
+
+			// ──────────────────────────────────────────────
+			// INITIALIZATION
+			// ──────────────────────────────────────────────
+
+			buildPathWaypoints();
+			buildMap();
+			generateWaves();
+			updateUI();
+			updateTowerButtons();
+
+			// Visualize path with subtle glow
+			function addPathGlow() {
+
+				for ( let row = 0; row < MAP_ROWS; row ++ ) {
+
+					for ( let col = 0; col < MAP_COLS; col ++ ) {
+
+						if ( mapLayout[ row ][ col ] === PATH || mapLayout[ row ][ col ] === SPAWN || mapLayout[ row ][ col ] === EXIT ) {
+
+							const light = new THREE.PointLight(
+								mapLayout[ row ][ col ] === SPAWN ? 0xff4444 :
+									mapLayout[ row ][ col ] === EXIT ? 0x44ff44 : 0x223344,
+								mapLayout[ row ][ col ] === SPAWN || mapLayout[ row ][ col ] === EXIT ? 0.5 : 0.1,
+								2
+							);
+							light.position.set(
+								( col - MAP_COLS / 2 + 0.5 ) * CELL_SIZE,
+								0.3,
+								( row - MAP_ROWS / 2 + 0.5 ) * CELL_SIZE
+							);
+							scene.add( light );
+
+						}
+
+					}
+
+				}
+
+			}
+
+			addPathGlow();
+
+			// ──────────────────────────────────────────────
+			// GAME LOOP
+			// ──────────────────────────────────────────────
+
+			const timer = new THREE.Timer();
+			timer.connect( document );
+
+			function animate() {
+
+				timer.update();
+				const deltaTime = Math.min( 0.05, timer.getDelta() );
+
+				if ( ! gameOver ) {
+
+					// Spawn enemies
+					updateWaveSpawning( deltaTime );
+
+					// Move enemies
+					for ( let i = enemies.length - 1; i >= 0; i -- ) {
+
+						if ( enemies[ i ].alive ) {
+
+							moveEnemy( enemies[ i ], deltaTime );
+
+						} else {
+
+							enemies.splice( i, 1 );
+
+						}
+
+					}
+
+					// Tower AI
+					updateTowers( deltaTime );
+
+					// Projectile movement
+					updateProjectiles( deltaTime );
+
+					// Particles
+					updateParticles( deltaTime );
+
+					// Ghost tower preview
+					updateGhostTower();
+
+				}
+
+				camera.lookAt( cameraTarget );
+				renderer.render( scene, camera );
+
+			}
+
+			renderer.setAnimationLoop( animate );
+
+		</script>
+	</body>
+</html>
